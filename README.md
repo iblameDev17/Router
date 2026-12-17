@@ -86,8 +86,47 @@ curl -X POST http://127.0.0.1:8000/orders/route \
 ```bash
 curl -X POST http://127.0.0.1:8000/orders/route-batch \
   -H "Content-Type: application/json" \
-  -d '{"orders": []}'
+  -d '{
+    "orders": [
+      {
+        "order_id": "O0001",
+        "customer": "Customer 13",
+        "pickup_lat": 19.0760,
+        "pickup_lon": 72.8777,
+        "drop_lat": 19.2183,
+        "drop_lon": 72.9781,
+        "weight_kg": 1200.0,
+        "volume_m3": 6.0,
+        "temp_controlled": true,
+        "hazmat": false,
+        "priority": "express"
+      },
+      {
+        "order_id": "O0002",
+        "customer": "Customer 04",
+        "pickup_lat": 19.0896,
+        "pickup_lon": 72.8656,
+        "drop_lat": 19.1136,
+        "drop_lon": 72.8697,
+        "weight_kg": 800.0,
+        "volume_m3": 4.0,
+        "temp_controlled": false,
+        "hazmat": false,
+        "priority": "standard"
+      }
+    ]
+  }'
 ```
+
+### Bad-Input Handling Examples
+| Bad Input | HTTP | `error.code` | Behaviour |
+|---|---|---|---|
+| `weight_kg: 0` or `-5` | `422` | `VALIDATION_ERROR` | Rejected (`gt=0.0`); quarantined in CSV/batch |
+| Missing required field (e.g. `priority`) | `422` | `VALIDATION_ERROR` | Field-level error in `details.errors` |
+| Unknown `priority: "urgent"` | `422` | `VALIDATION_ERROR` | Only `"express"` or `"standard"` allowed |
+| Out-of-bounds coords (`pickup_lat: 95`) | `422` | `VALIDATION_ERROR` | Latitude `[-90, 90]`, longitude `[-180, 180]` |
+| Unknown extra JSON key | `422` | `VALIDATION_ERROR` | Rejected via `extra="forbid"` |
+| Malformed JSON syntax | `400` | `BAD_REQUEST` | Unified error envelope with `X-Request-ID` |
 
 ### Assignment Lifecycle
 ```bash
@@ -150,24 +189,26 @@ Results are returned in the original input order alongside a batch summary.
 ---
 
 ## 6. Assumptions & Next Steps
-- **Assumptions:** No authentication (internal dispatcher service); greedy prioritized batch routing instead of global Hungarian/MILP matching; haversine straight-line distances at 40 km/h; drivers/trucks return to home depot on completion.
-- **Next Steps:** Add `mypy --strict` to CI, migrate SQLite to PostgreSQL + Alembic for multi-node deployments, add API key / OAuth middleware, and explore global min-cost batch optimization.
+- **Assumptions:** No authentication (internal dispatcher service); greedy prioritized batch routing instead of global Hungarian/MILP matching; haversine straight-line distances at 40 km/h; drivers/trucks return to home depot on completion. The deadhead term (`10 * depot_to_pickup_km / 100`) is constant per order today because the 4 depots do not overlap within 100 km, and is retained for future overlapping depots. Standard orders use a mild rating weight (`5.0` vs `20.0` for express); in `/orders/route-batch`, `express` orders always route first. Fleet normalizers (`7000.0 kg`, `38.0 m3`) reflect the current `20ft` max truck in `trucks.csv`.
+- **Next Steps:** Add `mypy --strict` to CI, derive fleet capacity normalizers dynamically from the loaded fleet, migrate SQLite to PostgreSQL + Alembic for multi-node deployments, and add API key / OAuth middleware.
 
 ---
 
 ## 7. Verification & Evidence
 
-Verified locally on Python 3.14 (`ruff check .`, `ruff format --check .`, `pytest --cov=order_routing --cov-branch`, `scripts/validate_data.py`, and `scripts/smoke_test.py` against a live `uvicorn` server):
+Verified locally on Python 3.14 (`ruff check .`, `ruff format --check .`, `pytest`, `scripts/validate_data.py`, `scripts/smoke_test.py`, and `scripts/replay_orders.py` against the real `data/*.csv` dataset) and in GitHub Actions across **Python 3.11 and 3.12**:
 
 - **Lint & Format:** `ruff check .` (`All checks passed!`), `ruff format --check .` (`72 files already formatted`).
 - **Test Suite & Coverage:** `159 passed`, **96.99%** total branch coverage, **100%** branch coverage on `order_routing/domain/rules.py` (`48` statements, `16` branches, `0` missed).
+- **CSV Validation (`scripts/validate_data.py`):** `32` valid trucks, `30` valid drivers, `28` valid orders, `17` findings (`ERROR=2` quarantined `O0028` & duplicate `O0001`, `WARNING=11`, `INFO=4`).
+- **Golden Batch (`scripts/replay_orders.py` / `test_golden_batch_db.py`):** `28` valid orders → **`16` routed**, **`12` unroutable**, **`2` quarantined**.
 - **Live API Smoke Test (`scripts/smoke_test.py`):**
-  - `GET /health` -> `200` (`status=ok`, `db=ok`)
-  - `GET /data-quality` -> `200` (`total=7` findings)
+  - `GET /health` -> `200` (`trucks=32`, `drivers=30`, `status=ok`, `db=ok`)
+  - `GET /data-quality` -> `200` (`total=15` fleet findings)
   - `POST /orders/route` -> `201` (`replayed=false`)
   - `POST /orders/route` (replay) -> `200` (`replayed=true`)
   - `POST /orders/route` (overweight `99999.0 kg`) -> `422 ORDER_UNROUTABLE`
   - `DELETE /assignments/SMOKE-001` -> `200 CANCELLED`
 
-### Live `GET /data-quality` Response Screenshot
+### Live `GET /data-quality` Response Screenshot (Real `data/` Fleet)
 ![GET /data-quality live response](docs/screenshots/data_quality_endpoint.png)

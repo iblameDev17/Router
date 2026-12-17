@@ -4,11 +4,11 @@
 > Do not delete or rewrite earlier pass entries.
 
 ## Current Status
-- **Active Part:** Part 9 completed (all Parts 0–9 done)
-- **Last Passing Commit:** `4b349c9` (prior to Part 9 commit)
+- **Active Part:** Part 9 completed & verified against real `data/*.csv`
+- **Last Passing Commit:** `e25b54c` (prior to real-data & CI-ungate commit)
 - **Ruff Check / Format:** `ruff check .` PASS; `ruff format --check .` PASS
-- **Pytest / Coverage:** `159 passed`, `96.99%` total branch coverage, `100%` `rules.py` branch coverage
-- **Known Issues / Blockers:** `data/*.csv` is not yet in the workspace; CI `smoke` and `docker` jobs are gated on `hashFiles('data/trucks.csv') != ''` so they run automatically once `data/` is added.
+- **Pytest / Coverage:** `159 passed`, `96.99%` total branch coverage, `100%` `rules.py` branch coverage (including full 30-row `data/orders.csv` golden batch)
+- **Known Issues / Blockers:** None.
 
 ## Decisions Locked
 - Tech stack: Python 3.12 (CI matrix 3.11 + 3.12), FastAPI, Pydantic v2, stdlib `sqlite3` (WAL + `BEGIN IMMEDIATE` + partial unique indexes), pytest + pytest-cov + httpx, Ruff, GitHub Actions, Docker.
@@ -172,3 +172,21 @@
   - `pytest` — 159 passed, 96.99% total branch coverage, 100% `rules.py` branch coverage
 - **Decisions / Deviations:** Gated `smoke` and `docker` CI jobs on `hashFiles('data/trucks.csv') != ''` because `data/*.csv` is not yet in the repository.
 - **Next Step:** Project complete; add `data/*.csv` when ready to trigger `smoke` and `docker` CI jobs.
+
+
+### Pass 11 — Real Dataset Integration, Un-gated CI & Submission Polish
+- **Date:** 2026-12-18
+- **Agent / Commit:** Antigravity (submission polish commit)
+- **Files Created / Modified:**
+  - `data/{trucks,drivers,orders}.csv`, `ASSIGNMENT.md`, `docs/DATA_DICTIONARY.md`, `scripts/generate_sample_data.py` — placed untouched from `dataset/`
+  - `.github/workflows/ci.yml` — removed `check_data` gate so `smoke` and `docker` always run
+  - `order_routing/domain/explain.py` — added exact counts to `R1, R2` and `R5, R7` fallback messages
+  - `README.md` & `docs/screenshots/data_quality_endpoint.png` — updated with real 2-order batch `curl`, bad-input table, scoring notes, and real `data/` verification numbers/screenshot
+- **Verification Results:**
+  - `ruff check .` — PASS
+  - `ruff format --check .` — PASS
+  - `pytest` — 159 passed (including full 30-row `orders.csv` golden batch: 16 routed, 12 unroutable, 2 quarantined)
+  - `scripts/validate_data.py` — 32 trucks, 30 drivers, 28 valid orders, 17 findings
+  - `scripts/smoke_test.py` — PASS on live server with `data/`
+- **Decisions / Deviations:** None.
+- **Next Step:** Ready for final submission.

@@ -47,10 +47,7 @@ jobs:
       - name: Run tests with coverage
         run: pytest --cov=order_routing --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=90
       - name: Enforce 100 percent coverage on the routing rules
-        run: |
-          if [ -f order_routing/domain/rules.py ]; then
-            coverage report --include="order_routing/domain/rules.py" --fail-under=100
-          fi
+        run: coverage report --include="order_routing/domain/rules.py" --fail-under=100
       - name: Upload coverage report
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
@@ -64,24 +61,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check fleet CSV data
-        id: check_data
-        run: |
-          if [ -f data/trucks.csv ] && [ -f data/drivers.csv ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-python@v5
-        if: steps.check_data.outputs.present == 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
-      - if: steps.check_data.outputs.present == 'true'
-        run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt
       - name: Start the service and call it
-        if: steps.check_data.outputs.present == 'true'
         env:
           ORDER_ROUTING_DB_PATH: ${{ runner.temp }}/smoke.db
         run: |
@@ -96,19 +82,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check fleet CSV data
-        id: check_data
-        run: |
-          if [ -f data/trucks.csv ] && [ -f data/drivers.csv ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Build image
-        if: steps.check_data.outputs.present == 'true'
         run: docker build -t order-routing-api:ci .
       - name: Run container and smoke test it
-        if: steps.check_data.outputs.present == 'true'
         run: |
           docker run -d --name api -p 8000:8000 order-routing-api:ci
           trap 'docker logs api; docker rm -f api' EXIT

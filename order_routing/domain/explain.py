@@ -91,7 +91,10 @@ def explain_unroutable(
         return UnroutableDecision(
             order=order,
             blocking_rules=("R1", "R2"),
-            reasons=("Available trucks in range cannot carry the order's weight or volume.",),
+            reasons=(
+                f"{len(available_trucks)} available truck(s) in range, but none can carry "
+                f"{order.weight_kg} kg and {order.volume_m3} m3.",
+            ),
         )
 
     if order.temp_controlled:
@@ -134,19 +137,21 @@ def explain_unroutable(
                 reasons=("No available driver at the surviving depot(s) is hazmat-certified.",),
             )
 
-    if all(t.gvw_kg > HMV_GVW_THRESHOLD_KG for t in surviving_trucks) and not any(
-        d.licence_class == "HMV" for d in surviving_drivers
-    ):
+    hmv_drivers = [d for d in surviving_drivers if d.licence_class == "HMV"]
+    if all(t.gvw_kg > HMV_GVW_THRESHOLD_KG for t in surviving_trucks) and not hmv_drivers:
         return UnroutableDecision(
             order=order,
             blocking_rules=("R5",),
             reasons=("All surviving trucks have GVW > 7500 kg and no available driver holds HMV.",),
         )
 
-    if not any(
-        d.hours_driven_today + depot_estimates[d.depot].estimated_hours <= MAX_DRIVER_HOURS_PER_DAY
+    hours_ok_drivers = [
+        d
         for d in surviving_drivers
-    ):
+        if d.hours_driven_today + depot_estimates[d.depot].estimated_hours
+        <= MAX_DRIVER_HOURS_PER_DAY
+    ]
+    if not hours_ok_drivers:
         return UnroutableDecision(
             order=order,
             blocking_rules=("R7",),
@@ -160,7 +165,8 @@ def explain_unroutable(
         order=order,
         blocking_rules=("R5", "R7"),
         reasons=(
-            "No available driver satisfies both licence class (R5) and remaining hours (R7) "
-            "for the surviving truck(s).",
+            f"Of {len(surviving_drivers)} available driver(s), {len(hmv_drivers)} hold HMV and "
+            f"{len(hours_ok_drivers)} have remaining hours, but none satisfy both for the "
+            "surviving truck(s).",
         ),
     )
