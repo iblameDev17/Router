@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from order_routing.config import Settings
 from order_routing.ingest.csv_loader import load_fleet_from_dir, load_orders_csv

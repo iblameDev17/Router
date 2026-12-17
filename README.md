@@ -150,3 +150,22 @@ Results are returned in the original input order alongside a batch summary.
 ## 6. Assumptions & Next Steps
 - **Assumptions:** No authentication (internal dispatcher service); greedy prioritized batch routing instead of global Hungarian/MILP matching; haversine straight-line distances at 40 km/h; drivers/trucks return to home depot on completion.
 - **Next Steps:** Add `mypy --strict` to CI, migrate SQLite to PostgreSQL + Alembic for multi-node deployments, add API key / OAuth middleware, and explore global min-cost batch optimization.
+
+---
+
+## 7. Verification & Evidence
+
+Verified locally on Python 3.14 (`ruff check .`, `ruff format --check .`, `pytest --cov=order_routing --cov-branch`, `scripts/validate_data.py`, and `scripts/smoke_test.py` against a live `uvicorn` server):
+
+- **Lint & Format:** `ruff check .` (`All checks passed!`), `ruff format --check .` (`72 files already formatted`).
+- **Test Suite & Coverage:** `159 passed`, **96.99%** total branch coverage, **100%** branch coverage on `order_routing/domain/rules.py` (`48` statements, `16` branches, `0` missed).
+- **Live API Smoke Test (`scripts/smoke_test.py`):**
+  - `GET /health` -> `200` (`status=ok`, `db=ok`)
+  - `GET /data-quality` -> `200` (`total=7` findings)
+  - `POST /orders/route` -> `201` (`replayed=false`)
+  - `POST /orders/route` (replay) -> `200` (`replayed=true`)
+  - `POST /orders/route` (overweight `99999.0 kg`) -> `422 ORDER_UNROUTABLE`
+  - `DELETE /assignments/SMOKE-001` -> `200 CANCELLED`
+
+### Live `GET /data-quality` Response Screenshot
+![GET /data-quality live response](docs/screenshots/data_quality_endpoint.png)
