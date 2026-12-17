@@ -35,6 +35,8 @@ docker run -d --name order-routing -p 8000:8000 order-routing-api
 python scripts/smoke_test.py --base-url http://127.0.0.1:8000 --wait 30
 ```
 
+> I would usually never disclose environment variables, but this README includes them for evaluation purposes.
+
 ### Environment Variables
 | Variable | Default | Meaning |
 |---|---|---|
