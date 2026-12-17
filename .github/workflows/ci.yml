@@ -57,3 +57,40 @@ jobs:
         with:
           name: coverage-xml
           path: coverage.xml
+
+  smoke:
+    name: API smoke test
+    needs: [lint, test]
+    if: hashFiles('data/trucks.csv') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Start the service and call it
+        env:
+          ORDER_ROUTING_DB_PATH: ${{ runner.temp }}/smoke.db
+        run: |
+          python -m uvicorn order_routing.main:app --port 8000 &
+          echo $! > "$RUNNER_TEMP/uvicorn.pid"
+          trap 'kill $(cat "$RUNNER_TEMP/uvicorn.pid")' EXIT
+          python scripts/smoke_test.py --base-url http://127.0.0.1:8000 --wait 30
+
+  docker:
+    name: Docker build and run
+    needs: [lint, test]
+    if: hashFiles('data/trucks.csv') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t order-routing-api:ci .
+      - name: Run container and smoke test it
+        run: |
+          docker run -d --name api -p 8000:8000 order-routing-api:ci
+          trap 'docker logs api; docker rm -f api' EXIT
+          python3 scripts/smoke_test.py --base-url http://127.0.0.1:8000 --wait 40

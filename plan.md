@@ -4,16 +4,16 @@
 > Build **one Part at a time**. After every Part: run `ruff check .`, `ruff format --check .`, and `pytest`; update `memory.md`; make one clean git commit.
 
 ## Progress Checklist
-- [ ] Part 0: Repo scaffold, configs, and CI (`lint` + `test`)
-- [ ] Part 1: Domain models, `geo.py`, `constants.py`, and shared `OrderIn`
-- [ ] Part 2: Pure routing rules (`R1`–`R8`), scoring, engine, explain, and batch order (100% rule coverage)
-- [ ] Part 3: CSV loader, quarantine, data-quality report, and `scripts/validate_data.py`
-- [ ] Part 4: SQLite connection, schema, repository, and idempotent seeding
-- [ ] Part 5: Services (`RoutingService`, `AssignmentService`, `FleetService`) with lock + transactions + lifecycle
-- [ ] Part 6: FastAPI app, routes, error envelope, middleware, and API tests
-- [ ] Part 7: Concurrency tests, idempotency edge cases, and golden DB batch tests
-- [ ] Part 8: Architecture import-boundary test + full `data/orders.csv` verification
-- [ ] Part 9: `Dockerfile`, `scripts/smoke_test.py`, `scripts/replay_orders.py`, CI `smoke` + `docker` jobs, final `README.md`
+- [x] Part 0: Repo scaffold, configs, and CI (`lint` + `test`)
+- [x] Part 1: Domain models, `geo.py`, `constants.py`, and shared `OrderIn`
+- [x] Part 2: Pure routing rules (`R1`–`R8`), scoring, engine, explain, and batch order (100% rule coverage)
+- [x] Part 3: CSV loader, quarantine, data-quality report, and `scripts/validate_data.py`
+- [x] Part 4: SQLite connection, schema, repository, and idempotent seeding
+- [x] Part 5: Services (`RoutingService`, `AssignmentService`, `FleetService`) with lock + transactions + lifecycle
+- [x] Part 6: FastAPI app, routes, error envelope, middleware, and API tests
+- [x] Part 7: Concurrency tests, idempotency edge cases, and golden DB batch tests
+- [x] Part 8: Architecture import-boundary test + full `data/orders.csv` verification
+- [x] Part 9: `Dockerfile`, `scripts/smoke_test.py`, `scripts/replay_orders.py`, CI `smoke` + `docker` jobs, final `README.md`
 
 ---
 

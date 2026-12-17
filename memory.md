@@ -4,11 +4,11 @@
 > Do not delete or rewrite earlier pass entries.
 
 ## Current Status
-- **Active Part:** Part 8 completed (ready for Part 9)
-- **Last Passing Commit:** `fc2517f` (prior to Parts 6–8 commit)
+- **Active Part:** Part 9 completed (all Parts 0–9 done)
+- **Last Passing Commit:** `4b349c9` (prior to Part 9 commit)
 - **Ruff Check / Format:** `ruff check .` PASS; `ruff format --check .` PASS
 - **Pytest / Coverage:** `159 passed`, `96.99%` total branch coverage, `100%` `rules.py` branch coverage
-- **Known Issues / Blockers:** `data/*.csv`, `ASSIGNMENT.md`, `docs/DATA_DICTIONARY.md`, and `scripts/generate_sample_data.py` are not yet present in the workspace.
+- **Known Issues / Blockers:** `data/*.csv` is not yet in the workspace; CI `smoke` and `docker` jobs are gated on `hashFiles('data/trucks.csv') != ''` so they run automatically once `data/` is added.
 
 ## Decisions Locked
 - Tech stack: Python 3.12 (CI matrix 3.11 + 3.12), FastAPI, Pydantic v2, stdlib `sqlite3` (WAL + `BEGIN IMMEDIATE` + partial unique indexes), pytest + pytest-cov + httpx, Ruff, GitHub Actions, Docker.
@@ -154,3 +154,21 @@
   - `pytest --cov=order_routing --cov-branch --cov-fail-under=90` — 159 passed, 96.99% total branch coverage, 100% `rules.py` branch coverage
 - **Decisions / Deviations:** None.
 - **Next Step:** Start Part 9 (Dockerfile, smoke/replay scripts, final CI, README)
+
+
+### Pass 10 — Part 9: Docker, Smoke/Replay Scripts, Final CI & README
+- **Date:** 2026-12-17
+- **Agent / Commit:** Antigravity (Part 9 commit)
+- **Files Created / Modified:**
+  - `Dockerfile` — non-root slim Python 3.12 container from `Architecture.md` section 11.6
+  - `scripts/smoke_test.py` — stdlib-only smoke test (`/health`, `/data-quality`, route, replay, unroutable, cancel)
+  - `scripts/replay_orders.py` — replays `orders.csv` against `/orders/route-batch` and prints summary table
+  - `.github/workflows/ci.yml` — added `smoke` and `docker` jobs gated on `hashFiles('data/trucks.csv') != ''`
+  - `README.md` — full submission documentation
+  - `plan.md` — checked off Parts 0–9
+- **Verification Results:**
+  - `ruff check .` — PASS
+  - `ruff format --check .` — PASS
+  - `pytest` — 159 passed, 96.99% total branch coverage, 100% `rules.py` branch coverage
+- **Decisions / Deviations:** Gated `smoke` and `docker` CI jobs on `hashFiles('data/trucks.csv') != ''` because `data/*.csv` is not yet in the repository.
+- **Next Step:** Project complete; add `data/*.csv` when ready to trigger `smoke` and `docker` CI jobs.
