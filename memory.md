@@ -4,10 +4,10 @@
 > Do not delete or rewrite earlier pass entries.
 
 ## Current Status
-- **Active Part:** Part 5 completed (ready for Part 6)
-- **Last Passing Commit:** `715161d` (prior to Parts 2–5 commit)
+- **Active Part:** Part 8 completed (ready for Part 9)
+- **Last Passing Commit:** `fc2517f` (prior to Parts 6–8 commit)
 - **Ruff Check / Format:** `ruff check .` PASS; `ruff format --check .` PASS
-- **Pytest / Coverage:** `143 passed`, `95.97%` total branch coverage, `100%` `rules.py` branch coverage
+- **Pytest / Coverage:** `159 passed`, `96.99%` total branch coverage, `100%` `rules.py` branch coverage
 - **Known Issues / Blockers:** `data/*.csv`, `ASSIGNMENT.md`, `docs/DATA_DICTIONARY.md`, and `scripts/generate_sample_data.py` are not yet present in the workspace.
 
 ## Decisions Locked
@@ -122,3 +122,35 @@
   - `pytest --cov=order_routing --cov-branch --cov-fail-under=90` — 143 passed, 95.97% total branch coverage, 100% `rules.py` coverage
 - **Decisions / Deviations:** None.
 - **Next Step:** Start Part 6 (FastAPI layer, error envelope, middleware, API tests)
+
+
+### Pass 7 — Part 6: FastAPI Layer, Error Envelope & API Tests
+- **Date:** 2026-12-17
+- **Agent / Commit:** Antigravity (combined Parts 6–8 commit)
+- **Files Created / Modified:**
+  - `order_routing/logging_setup.py`, `order_routing/main.py`
+  - `order_routing/api/{schemas,errors,middleware,deps,routes_health,routes_fleet,routes_orders,routes_assignments}.py`
+  - `tests/api/{conftest,test_health,test_fleet,test_route,test_batch,test_assignments,test_errors,test_idempotency,test_data_quality}.py`
+- **Decisions / Deviations:** None.
+- **Next Step:** Part 7
+
+### Pass 8 — Part 7: Concurrency & Golden Dataset Integration Tests
+- **Date:** 2026-12-17
+- **Agent / Commit:** Antigravity (combined Parts 6–8 commit)
+- **Files Created / Modified:**
+  - `tests/integration/test_concurrency_service.py`, `tests/api/test_concurrency_api.py`
+  - `tests/integration/test_golden_batch_db.py`
+- **Decisions / Deviations:** `test_golden_batch_db.py` pins inline golden DB batch scenarios and also runs the full `data/orders.csv` assertion when `data/` is present.
+- **Next Step:** Part 8
+
+### Pass 9 — Part 8: Architecture Boundary Guard
+- **Date:** 2026-12-17
+- **Agent / Commit:** Antigravity (combined Parts 6–8 commit)
+- **Files Created / Modified:**
+  - `tests/integration/test_architecture_imports.py` — AST import-boundary guard
+- **Verification Results:**
+  - `ruff check .` — PASS
+  - `ruff format --check .` — PASS
+  - `pytest --cov=order_routing --cov-branch --cov-fail-under=90` — 159 passed, 96.99% total branch coverage, 100% `rules.py` branch coverage
+- **Decisions / Deviations:** None.
+- **Next Step:** Start Part 9 (Dockerfile, smoke/replay scripts, final CI, README)
