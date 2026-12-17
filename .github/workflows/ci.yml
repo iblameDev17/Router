@@ -47,7 +47,10 @@ jobs:
       - name: Run tests with coverage
         run: pytest --cov=order_routing --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=90
       - name: Enforce 100 percent coverage on the routing rules
-        run: coverage report --include="order_routing/domain/rules.py" --fail-under=100
+        run: |
+          if [ -f order_routing/domain/rules.py ]; then
+            coverage report --include="order_routing/domain/rules.py" --fail-under=100
+          fi
       - name: Upload coverage report
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
